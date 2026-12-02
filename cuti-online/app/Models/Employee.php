@@ -150,6 +150,23 @@ class Employee extends Model
     {
         $nip = trim((string) $nip);
 
-        return $nip === '' ? null : static::query()->where('nip', $nip)->first();
+        return $nip === '' ? null : static::query()->whereNip($nip)->first();
+    }
+
+    /**
+     * Cari NIP tanpa memedulikan spasi: "19950930 201808 1 001" = "199509302018081001".
+     */
+    public function scopeWhereNip(Builder $query, string $nip): Builder
+    {
+        return $query->whereRaw("REPLACE(nip, ' ', '') = ?", [preg_replace('/\s+/', '', $nip)]);
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        if ($field === 'nip') {
+            return $this->newQuery()->whereNip((string) $value)->first();
+        }
+
+        return parent::resolveRouteBinding($value, $field);
     }
 }

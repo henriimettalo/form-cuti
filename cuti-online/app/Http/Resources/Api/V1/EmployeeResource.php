@@ -26,6 +26,7 @@ class EmployeeResource extends JsonResource
             'rank' => [
                 'name' => $this->rank_name,
                 'grade' => $this->grade,
+                'formatted' => $this->formattedRankGrade() === '-' ? null : $this->formattedRankGrade(),
             ],
             'position' => [
                 'id' => $this->position?->id,

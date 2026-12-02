@@ -45,7 +45,7 @@ class EmployeeController extends Controller
                         ->orWhere('nip', 'like', "%{$search}%");
                 });
             })
-            ->when($data['nip'] ?? null, fn ($query, string $nip) => $query->where('nip', $nip))
+            ->when($data['nip'] ?? null, fn ($query, string $nip) => $query->whereNip($nip))
             ->when($request->has('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
             ->when($data['updated_since'] ?? null, fn ($query, string $updatedSince) => $query->where('updated_at', '>=', $updatedSince))
             ->orderBy('full_name')

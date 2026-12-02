@@ -225,6 +225,35 @@ class ApiIntegrationTest extends TestCase
             ->assertJsonPath('data.reason', 'Keperluan keluarga.');
     }
 
+    public function test_employee_lookup_ignores_spaces_in_nip_and_returns_formatted_rank(): void
+    {
+        $user = User::factory()->create();
+        $employee = $this->createEmployee('19950930 201808 1 001', 'Al Ikhsan Imanullah, S.STP');
+        $token = $this->tokenFor($user, ['employees:read']);
+
+        $this->withToken($token)
+            ->getJson(route('api.v1.employees.index', ['nip' => '199509302018081001']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nip', '19950930 201808 1 001')
+            ->assertJsonPath('data.0.rank.formatted', 'Penata (III/c)');
+
+        $this->withToken($token)
+            ->getJson(route('api.v1.employees.index', ['nip' => '19950930 201808 1 001']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->withToken($token)
+            ->getJson(route('api.v1.employees.show', ['employee' => '199509302018081001']))
+            ->assertOk()
+            ->assertJsonPath('data.id', $employee->id)
+            ->assertJsonPath('data.rank.formatted', 'Penata (III/c)');
+
+        $this->withToken($token)
+            ->getJson(route('api.v1.employees.show', ['employee' => '199509302018081002']))
+            ->assertNotFound();
+    }
+
     public function test_employee_api_does_not_expose_salary_or_payroll_data(): void
     {
         $user = User::factory()->create();

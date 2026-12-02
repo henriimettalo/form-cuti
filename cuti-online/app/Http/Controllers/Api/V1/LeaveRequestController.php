@@ -23,7 +23,7 @@ class LeaveRequestController extends Controller
             ->when($data['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->when(
                 $data['employee_nip'] ?? null,
-                fn ($query, string $nip) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('nip', $nip)),
+                fn ($query, string $nip) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->whereNip($nip)),
             )
             ->when($data['updated_since'] ?? null, fn ($query, string $updatedSince) => $query->where('updated_at', '>=', $updatedSince))
             ->latest('created_at')
