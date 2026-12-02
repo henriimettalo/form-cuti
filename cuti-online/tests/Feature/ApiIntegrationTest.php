@@ -181,10 +181,36 @@ class ApiIntegrationTest extends TestCase
             'duration_value' => 1,
             'duration_unit' => 'day',
             'employee_snapshot' => [],
-            'officials_snapshot' => [],
+            'officials_snapshot' => [
+                'supervisor' => [
+                    'full_name' => 'Al Ikhsan Imanullah, S.STP',
+                    'nip' => '199509302018081001',
+                    'position_title' => 'Kasubbag Umum dan Aparatur',
+                    'rank_grade' => 'Penata Muda Tk. I (III/b)',
+                ],
+                'authorized_official' => [
+                    'full_name' => 'Pejabat Lama',
+                    'nip' => '198601222004122001',
+                    'position_title' => 'Camat',
+                ],
+            ],
             'status' => 'generated',
         ]);
+        // Snapshot lama tanpa rank_grade: pangkat diambil dari pegawai ber-NIP sama.
+        $official = $this->createEmployee('198601222004122001', 'Pejabat Lama');
+        $official->update(['rank_name' => 'Pembina', 'grade' => 'IV/a', 'employment_status' => 'PNS']);
         $token = $this->tokenFor($user, ['leave-requests:read']);
+
+        $this->withToken($token)
+            ->getJson(route('api.v1.leave-requests.show', ['leaveRequest' => $leaveRequest->public_id]))
+            ->assertOk()
+            ->assertJsonPath('data.supervisor', [
+                'full_name' => 'Al Ikhsan Imanullah, S.STP',
+                'nip' => '199509302018081001',
+                'position' => 'Kasubbag Umum dan Aparatur',
+                'rank_grade' => 'Penata Muda Tk. I (III/b)',
+            ])
+            ->assertJsonPath('data.authorized_official.rank_grade', 'Pembina (IV/a)');
 
         $this->withToken($token)
             ->getJson(route('api.v1.leave-requests.index', ['employee_nip' => $employee->nip]))

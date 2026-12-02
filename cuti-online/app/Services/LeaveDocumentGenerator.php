@@ -365,6 +365,15 @@ class LeaveDocumentGenerator
             ['alignment' => Jc::CENTER],
         );
         $table->addCell(4500);
+
+        $rankGrade = trim((string) LeaveTemplatePlaceholderResolver::signerRankGrade($official));
+
+        if ($rankGrade !== '' && $rankGrade !== '-') {
+            $table->addRow();
+            $table->addCell(4500)->addText($rankGrade, ['size' => 9], ['alignment' => Jc::CENTER]);
+            $table->addCell(4500);
+        }
+
         $table->addRow();
         $table->addCell(4500)->addText(
             'NIP. '.($official['nip'] ?? '-'),

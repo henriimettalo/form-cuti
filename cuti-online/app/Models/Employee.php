@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\EmployeeRankOptions;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -132,5 +133,23 @@ class Employee extends Model
     public function positionHistories(): HasMany
     {
         return $this->hasMany(EmployeePositionHistory::class);
+    }
+
+    /**
+     * Pangkat/golongan siap cetak, misalnya "Penata Muda Tk. I (III/b)".
+     */
+    public function formattedRankGrade(): string
+    {
+        return EmployeeRankOptions::format($this->employment_status, $this->rank_name, $this->grade);
+    }
+
+    /**
+     * Pegawai dengan NIP tersebut, untuk mengambil pangkat pejabat yang dicatat terpisah.
+     */
+    public static function rankSourceForNip(?string $nip): ?self
+    {
+        $nip = trim((string) $nip);
+
+        return $nip === '' ? null : static::query()->where('nip', $nip)->first();
     }
 }

@@ -199,11 +199,13 @@ class LeaveRequestGenerationTest extends TestCase
             'full_name' => 'Atasan Uji',
             'nip' => '199008152014021001',
             'position_title' => 'Kasi Pemerintahan Umum',
+            'rank_grade' => '-',
         ], $leaveRequest->officials_snapshot['supervisor']);
         $this->assertSame([
             'full_name' => 'Pejabat Master',
             'nip' => '198601222004122001',
             'position_title' => 'Camat Pontianak Selatan',
+            'rank_grade' => '-',
         ], $leaveRequest->officials_snapshot['authorized_official']);
         $this->assertDatabaseHas('leave_balance_snapshots', [
             'leave_request_id' => $leaveRequest->id,

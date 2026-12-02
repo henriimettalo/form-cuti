@@ -65,6 +65,10 @@ class DocumentTemplateGenerationTest extends TestCase
         $this->assertStringContainsString('√', $documentXml);
         $this->assertStringNotContainsString('{{employee_name}}', $documentXml);
         $this->assertStringNotContainsString('{{leave_sick_mark}}', $documentXml);
+        $this->assertStringContainsString('Pangkat Atasan: Penata (III/c)', $documentXml);
+        $this->assertStringContainsString('Pangkat Pejabat: Pembina (IV/a)', $documentXml);
+        $this->assertSame('Penata (III/c)', $leaveRequest->officials_snapshot['supervisor']['rank_grade']);
+        $this->assertSame('Pembina (IV/a)', $leaveRequest->officials_snapshot['authorized_official']['rank_grade']);
     }
 
     /**
@@ -98,6 +102,8 @@ class DocumentTemplateGenerationTest extends TestCase
             'nip' => '199008152014021001',
             'full_name' => 'Atasan Uji',
             'position_title' => 'Kasi Pemerintahan Umum',
+            'rank_name' => 'Penata',
+            'grade' => 'III/c',
             'employment_status' => 'PNS',
             'is_active' => true,
         ]);
@@ -113,6 +119,17 @@ class DocumentTemplateGenerationTest extends TestCase
             'code' => 'annual',
             'name' => 'Cuti Tahunan',
             'requires_attachment' => false,
+            'is_active' => true,
+        ]);
+        // Pejabat master juga terdaftar sebagai pegawai -> pangkat diambil dari NIP.
+        Employee::query()->create([
+            'department_id' => $department->id,
+            'nip' => '198601222004122001',
+            'full_name' => 'Pejabat Master',
+            'position_title' => 'Camat Pontianak Selatan',
+            'rank_name' => 'Pembina',
+            'grade' => 'IV/a',
+            'employment_status' => 'PNS',
             'is_active' => true,
         ]);
         Official::query()->create([
@@ -141,6 +158,8 @@ class DocumentTemplateGenerationTest extends TestCase
         $section->addText('Jabatan: {{employee_position}}');
         $section->addText('Alasan: {{leave_reason}}');
         $section->addText('Pejabat: {{official_position}}');
+        $section->addText('Pangkat Atasan: {{supervisor_rank_grade}}');
+        $section->addText('Pangkat Pejabat: {{official_rank_grade}}');
 
         $table = $section->addTable();
         $row = $table->addRow();

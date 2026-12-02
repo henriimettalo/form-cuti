@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Employee;
 use App\Models\LeaveRequest;
 use Carbon\CarbonImmutable;
 
@@ -46,9 +47,11 @@ class LeaveTemplatePlaceholderResolver
                 'supervisor_name' => 'Nama atasan langsung.',
                 'supervisor_nip' => 'NIP atasan langsung.',
                 'supervisor_position' => 'Jabatan atasan langsung.',
+                'supervisor_rank_grade' => 'Pangkat/golongan atasan langsung.',
                 'official_name' => 'Nama pejabat berwenang.',
                 'official_nip' => 'NIP pejabat berwenang.',
                 'official_position' => 'Jabatan pejabat berwenang.',
+                'official_rank_grade' => 'Pangkat/golongan pejabat berwenang.',
                 'leave_annual_mark' => 'Tanda √ untuk Cuti Tahunan.',
                 'leave_large_mark' => 'Tanda √ untuk Cuti Besar.',
                 'leave_sick_mark' => 'Tanda √ untuk Cuti Sakit.',
@@ -102,9 +105,11 @@ class LeaveTemplatePlaceholderResolver
             'supervisor_name' => $this->text($supervisor['full_name'] ?? null),
             'supervisor_nip' => $this->text($supervisor['nip'] ?? null),
             'supervisor_position' => $this->text($supervisor['position_title'] ?? null),
+            'supervisor_rank_grade' => $this->text(self::signerRankGrade($supervisor)),
             'official_name' => $this->text($official['full_name'] ?? null),
             'official_nip' => $this->text($official['nip'] ?? null),
             'official_position' => $this->text($official['position_title'] ?? null),
+            'official_rank_grade' => $this->text(self::signerRankGrade($official)),
             'leave_annual_mark' => $this->leaveTypeMark($leaveTypeCode, 'annual'),
             'leave_large_mark' => $this->leaveTypeMark($leaveTypeCode, 'long'),
             'leave_sick_mark' => $this->leaveTypeMark($leaveTypeCode, 'sick'),
@@ -112,6 +117,25 @@ class LeaveTemplatePlaceholderResolver
             'leave_important_reason_mark' => $this->leaveTypeMark($leaveTypeCode, 'important-reason'),
             'leave_unpaid_mark' => $this->leaveTypeMark($leaveTypeCode, 'unpaid'),
         ];
+    }
+
+    /**
+     * Pangkat penandatangan dari snapshot; formulir lama tanpa snapshot pangkat
+     * mengambil data pegawai saat ini berdasarkan NIP.
+     *
+     * @param  array<string, mixed>|null  $signer
+     */
+    public static function signerRankGrade(?array $signer): ?string
+    {
+        if ($signer === null || $signer === []) {
+            return null;
+        }
+
+        if (array_key_exists('rank_grade', $signer)) {
+            return $signer['rank_grade'];
+        }
+
+        return Employee::rankSourceForNip($signer['nip'] ?? null)?->formattedRankGrade();
     }
 
     private function text(mixed $value): string

@@ -13,7 +13,6 @@ use App\Models\Official;
 use App\Models\User;
 use App\Services\LeaveDocumentGenerator;
 use App\Services\LeaveDurationCalculator;
-use App\Support\EmployeeRankOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -61,9 +60,9 @@ class LeaveRequestController extends Controller
             'employees' => $employees,
             'leaveTypes' => $leaveTypes,
             'defaultLeaveTypeId' => $leaveTypes->firstWhere('code', 'annual')?->id,
-            'authorizedOfficial' => $this->officialData($this->currentOfficial('authorized_official')),
-            'sekdaOfficial' => $this->officialData($this->currentOfficial('sekda')),
-            'walikotaOfficial' => $this->officialData($this->currentOfficial('walikota')),
+            'authorizedOfficial' => $this->signerData($this->currentOfficial('authorized_official')),
+            'sekdaOfficial' => $this->signerData($this->currentOfficial('sekda')),
+            'walikotaOfficial' => $this->signerData($this->currentOfficial('walikota')),
             'idempotencyKey' => (string) Str::uuid(),
         ]);
     }
@@ -253,11 +252,7 @@ class LeaveRequestController extends Controller
                     'phone_during_leave' => $data['phone_during_leave'] ?? null,
                     'employee_snapshot' => $this->employeeSnapshot($employee, $formDate),
                     'officials_snapshot' => [
-                        'supervisor' => [
-                            'full_name' => $supervisor->full_name,
-                            'nip' => $supervisor->nip ?? null,
-                            'position_title' => $supervisor->position?->name ?? $supervisor->position_title ?? '-',
-                        ],
+                        'supervisor' => $this->signerData($supervisor),
                         'authorized_official' => $this->resolveAuthorizedOfficial(
                             $isCamat,
                             $plhEmployee,
@@ -399,11 +394,7 @@ class LeaveRequestController extends Controller
             'full_name' => $employee->full_name,
             'nip' => $employee->nip,
             'position' => $employee->position?->name ?? $employee->position_title ?? '-',
-            'rank_grade' => EmployeeRankOptions::format(
-                $employee->employment_status,
-                $employee->rank_name,
-                $employee->grade,
-            ),
+            'rank_grade' => $employee->formattedRankGrade(),
             'department' => $employee->positionHistories->firstWhere('department_name')?->department_name
                 ?? $employee->department?->name
                 ?? '-',
@@ -413,18 +404,26 @@ class LeaveRequestController extends Controller
     }
 
     /**
-     * @return array{full_name: string, nip: string|null, position_title: string}|null
+     * Snapshot penandatangan (atasan / pejabat berwenang) termasuk pangkat/golongan.
+     *
+     * @return array{full_name: string, nip: string|null, position_title: string, rank_grade: string}|null
      */
-    private function officialData(?Official $official): ?array
+    private function signerData(Employee|Official|null $signer): ?array
     {
-        if ($official === null) {
+        if ($signer === null) {
             return null;
         }
 
+        $rankSource = $signer instanceof Employee ? $signer : Employee::rankSourceForNip($signer->nip);
+        $positionTitle = $signer instanceof Employee
+            ? ($signer->position?->name ?? $signer->position_title)
+            : $signer->position_title;
+
         return [
-            'full_name' => $official->full_name,
-            'nip' => $official->nip,
-            'position_title' => $official->position_title,
+            'full_name' => $signer->full_name,
+            'nip' => $signer->nip,
+            'position_title' => $positionTitle ?? '-',
+            'rank_grade' => $rankSource?->formattedRankGrade() ?? '-',
         ];
     }
 
@@ -445,27 +444,23 @@ class LeaveRequestController extends Controller
      * Pemohon Camat tanpa PLH -> Wali Kota.
      * Selain itu -> pejabat berwenang standar.
      *
-     * @return array{full_name: string, nip: string|null, position_title: string}
+     * @return array{full_name: string, nip: string|null, position_title: string, rank_grade: string}|null
      */
     private function resolveAuthorizedOfficial(
         bool $isCamat,
         ?Employee $plhEmployee,
         ?Official $walikota,
         ?Official $authorizedOfficial,
-    ): array {
+    ): ?array {
         if ($plhEmployee !== null) {
-            return [
-                'full_name' => $plhEmployee->full_name,
-                'nip' => $plhEmployee->nip,
-                'position_title' => $plhEmployee->position?->name ?? $plhEmployee->position_title ?? '-',
-            ];
+            return $this->signerData($plhEmployee);
         }
 
         if ($isCamat && $walikota !== null) {
-            return $this->officialData($walikota);
+            return $this->signerData($walikota);
         }
 
-        return $this->officialData($authorizedOfficial);
+        return $this->signerData($authorizedOfficial);
     }
 
     private function findByIdempotencyKey(string $idempotencyKey, User $user): ?LeaveRequest
